@@ -1,0 +1,13 @@
+.git
+.gitignore
+README.md
+PRD.md
+ERD.md
+diagrams/
+screenshots/
+screenshots_bw/
+*.docx
+*.pdf
+*.py
+toc_pages.json
+_preview_*
