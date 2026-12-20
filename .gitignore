@@ -1,0 +1,13 @@
+# Dokumen laporan & aset bantu build laporan
+*.docx
+*.pdf
+build_laporan_tugas_besar*.py
+prepare_monochrome_assets.py
+toc_pages.json
+screenshots_bw/
+diagrams/*_bw.png
+_preview_*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
