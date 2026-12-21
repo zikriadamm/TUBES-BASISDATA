@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "SI-HALTE Palu — Monitoring Jadwal & Kedatangan Bus Trans Palu",
@@ -13,13 +21,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
+    <html lang="id" className={plusJakartaSans.variable}>
       <body>
         {children}
         <footer className="footer">
-          SI-HALTE Palu &copy; {new Date().getFullYear()} — Sistem Informasi
-          Monitoring Jadwal &amp; Kedatangan Bus Halte Trans Palu (Next.js
-          TypeScript &amp; PostgreSQL PL/pgSQL)
+          <div className="footer-inner">
+            <div>
+              <strong>SI-HALTE Palu</strong> — Sistem Informasi Monitoring Jadwal &amp; Kedatangan Bus Halte Trans Palu
+            </div>
+            <div className="footer-meta">
+              &copy; {new Date().getFullYear()} Program Studi S1 Teknik Informatika, Universitas Tadulako
+            </div>
+          </div>
         </footer>
       </body>
     </html>
