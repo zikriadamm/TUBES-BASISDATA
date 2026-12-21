@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Inisialisasi otomatis database pada deployment cloud (Railway / Docker).
+ * Inisialisasi otomatis database pada deployment cloud (Aiven / Render / Railway / Docker).
  * Aman dijalankan berulang kali: tidak akan menimpa data jika tabel `admin` sudah ada.
  */
 $url = getenv('MYSQL_URL') ?: getenv('DATABASE_URL') ?: '';
@@ -19,29 +19,47 @@ if (!is_file($sqlFile)) {
     exit(0);
 }
 
+$useSsl = false;
 if ($url !== '' && strpos($url, 'mysql') === 0) {
     $parts = parse_url($url);
     $host = $parts['host'] ?? '127.0.0.1';
     $port = (int)($parts['port'] ?? 3306);
-    $dbName = ltrim($parts['path'] ?? 'railway', '/');
+    $dbName = ltrim($parts['path'] ?? 'defaultdb', '/');
     $user = isset($parts['user']) ? urldecode($parts['user']) : 'root';
     $pass = isset($parts['pass']) ? urldecode($parts['pass']) : '';
+    $query = $parts['query'] ?? '';
+    $useSsl = (getenv('MYSQL_SSL') === 'true')
+        || stripos($query, 'ssl-mode=REQUIRED') !== false
+        || stripos($host, 'aivencloud.com') !== false
+        || stripos($host, 'tidbcloud.com') !== false;
 } else {
     $host = $envHost;
     $port = (int)(getenv('MYSQLPORT') ?: getenv('MYSQL_PORT') ?: getenv('DB_PORT') ?: 3306);
-    $dbName = getenv('MYSQLDATABASE') ?: getenv('MYSQL_DATABASE') ?: getenv('DB_NAME') ?: 'railway';
+    $dbName = getenv('MYSQLDATABASE') ?: getenv('MYSQL_DATABASE') ?: getenv('DB_NAME') ?: 'defaultdb';
     $user = getenv('MYSQLUSER') ?: getenv('MYSQL_USER') ?: getenv('DB_USER') ?: 'root';
     $pass = getenv('MYSQLPASSWORD') ?: getenv('MYSQL_PASSWORD') ?: getenv('DB_PASS') ?: '';
+    $useSsl = (getenv('MYSQL_SSL') === 'true')
+        || stripos($host, 'aivencloud.com') !== false
+        || stripos($host, 'tidbcloud.com') !== false;
+}
+
+$options = [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::MYSQL_ATTR_MULTI_STATEMENTS => true,
+];
+if ($useSsl) {
+    $caPath = getenv('MYSQL_SSL_CA') ?: '';
+    if ($caPath !== '' && is_file($caPath)) {
+        $options[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
+    }
+    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
 }
 
 $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4";
 $pdo = null;
 for ($i = 1; $i <= 10; $i++) {
     try {
-        $pdo = new PDO($dsn, $user, $pass, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::MYSQL_ATTR_MULTI_STATEMENTS => true,
-        ]);
+        $pdo = new PDO($dsn, $user, $pass, $options);
         break;
     } catch (PDOException $e) {
         echo "[init_db] Menunggu MySQL siap ({$i}/10): {$e->getMessage()}\n";
@@ -76,11 +94,7 @@ foreach ($lines as $rawLine) {
         $delimiter = $m[1];
         continue;
     }
-    // Lewati statement level-database agar kompatibel dengan nama DB cloud (misal 'railway')
-    if (preg_match('/^(DROP\s+DATABASE|CREATE\s+DATABASE|USE\s+)/i', $trimmed)) {
-        continue;
-    }
-    if (preg_match('/^(CHARACTER\s+SET|COLLATE)\s+/i', $trimmed)) {
+    if (preg_match('/^(DROP\s+DATABASE|CREATE\s+DATABASE|USE\s+|CHARACTER\s+SET|COLLATE\s+)/i', $trimmed)) {
         continue;
     }
 
